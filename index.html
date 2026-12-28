@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DHWANI: Dharamshala 2070</title>
+<meta name="description" content="An open-world superhero game set in a city that has lost its sound. Fly, fight on the beat, and win back the five notes of Dharamshala, 2070.">
+<meta property="og:title" content="DHWANI: Dharamshala 2070">
+<meta property="og:description" content="Dharamshala, 2070. Someone stole its sound. Fly, fight on the beat, and bring it back. Free, in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2307221f'/><g fill='none' stroke='%23ffb43c' stroke-width='2.4'><circle cx='16' cy='16' r='3'/><circle cx='16' cy='16' r='7'/><circle cx='16' cy='16' r='11'/></g></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","@recast-navigation/core":"./vendor/recast/core.js","@recast-navigation/generators":"./vendor/recast/generators.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="load">Tuning the city…</div>
+<div id="hurt"></div>
+
+<section id="hud" class="layer">
+  <div id="stat"><div id="hp" class="bar"><i></i></div><div id="en" class="bar"><i></i></div><div id="ech">Echoes <b id="echo"></b></div></div>
+  <div id="goal"><div id="obj"></div><div id="timer"></div></div>
+  <canvas id="mini" width="180" height="180"></canvas>
+  <div id="boss" class="fade"><span>Nishabd, the Soundless</span><div class="bar"><i></i></div></div>
+  <div id="mark" class="fade"><div><i></i><span></span></div></div>
+  <div id="combo" class="fade"></div>
+  <div id="prompt" class="fade"></div><div id="cue" class="fade"><kbd></kbd><span></span></div><div id="prog" class="bar fade"><i></i></div>
+  <div id="beat"><b></b><s></s><s></s><s></s><s></s><em>G</em></div>
+  <div id="pops"></div><div id="toasts" aria-live="polite"></div>
+  <div id="barks" aria-hidden="true"></div>
+  <div id="stick"><i></i></div>
+  <div id="pad"><button data-a="attack">Strike</button><button data-a="jump">Fly</button><button data-a="bolt">Bolt</button><button data-a="beam">Beam</button><button data-a="slam">Slam</button><button data-a="boost">Boost</button><button data-a="shield">Shield</button><button data-a="slow">Slow</button><button data-a="down">Down</button><button data-a="interact">Use</button><button data-a="ult">Goonj</button></div>
+  <div id="tm"><button id="tmap">Map</button><button id="tpause">Menu</button></div>
+</section>
+<div id="card"></div>
+<section id="dialog"><svg viewBox="0 0 100 100" aria-hidden="true"></svg><div><h3></h3><p></p></div><small>Space</small></section>
+
+<section id="title" class="layer on">
+  <div class="t"><div class="dev">ध्वनि</div><h1>DHWANI</h1><p>Dharamshala, 2070. Someone has stolen the sound from the city, and the colour is going with it. Five notes will bring it back.</p>
+  <nav><button id="play" class="pri">Start the story</button><button id="pick">Chapters</button><button id="roam2">Free roam</button><button id="how">How to play</button><button id="keys">Controls and sound</button><button id="snow"></button><button id="qual"></button></nav></div>
+</section>
+<section id="chap" class="sheet"><div><h2>Chapters</h2><div id="chlist" class="chl"></div><button class="close">Back</button></div></section>
+<section id="pause" class="sheet"><div><h2>Paused</h2><nav><button id="resume" class="pri">Resume</button><button id="retry">Restart from checkpoint</button><button id="roam">Free roam</button><button id="how2">How to play</button><button id="keys2">Controls and sound</button><button id="snow2"></button><button id="mute">Sound: on</button></nav></div></section>
+<section id="mapv" class="sheet wide"><div><canvas id="big" width="1120" height="960"></canvas><aside><h2>Dharamshala 2070</h2><p>White: you. Gold: objective. Cream: echoes. Violet: outbreaks. Teal: races.</p><div id="maplist" class="chl"></div><button id="mclose">Close map</button></aside></div></section>
+<section id="dead" class="sheet"><div><h2>The silence closed in</h2><p>Your last checkpoint is still ringing.</p><button id="again" class="pri">Try again</button></div></section>
+<section id="endcard" class="sheet"><div><h2>Dharamshala is loud again</h2><p>You brought back all five notes. The city is yours now: find the remaining echoes, chase race times, and clear outbreaks.</p><button class="pri close">Keep exploring</button></div></section>
+<section id="help" class="sheet"><div><h2>How to play</h2><dl>
+<dt>W A S D</dt><dd>Move. In the air, W flies where you look</dd><dt>Mouse / arrows</dt><dd>Look around</dd><dt>Space</dt><dd>Jump. Again in the air: fly. Hold: climb</dd><dt>C / X</dt><dd>Descend / stop flying</dd><dt>W + C in the air</dt><dd>Dive. Press Space before the ground to swoop out</dd><dt>Shift</dt><dd>Dash, then sprint or boost</dd><dt>Click or J</dt><dd>Tihai combo: three strikes</dd><dt>Right click or K</dt><dd>Sound bolt, homes in</dd><dt>Hold T or middle mouse</dt><dd>Naad Beam. Breaks walls, cars and helicopters</dd><dt>Q</dt><dd>Taal Slam. Higher drop, bigger wave, cracked ground</dd><dt>F</dt><dd>Shield. Tap just in time to parry</dd><dt>R</dt><dd>Vilambit: slow the world down</dd><dt>G</dt><dd>Goonj, when the ring is full: five echo-selves join the fight</dd><dt>E / M / P</dt><dd>Use or get in a vehicle / map / pause</dd><dt>N</dt><dd>Snow on or off</dd><dt>In a vehicle</dt><dd>W S drive and brake, A D steer, Space handbrake, click for the horn</dd></dl><p>Most buildings come down if you hit them enough. They are rebuilt once you are far away. Landmarks crack but stay standing.</p><p>Watch the ring at the bottom of the screen. Strike as it closes for a <b>SAM</b> hit: 80% more damage. These are the default keys: change them, or set up a controller, in Controls and sound.</p><button class="close">Back</button></div></section>
+<section id="settings" class="sheet wide2"><div><h2>Controls and sound</h2><div class="set"><div><p id="padinfo"></p><div id="binds"></div></div><div><div id="opts"></div><p id="bindnote" aria-live="polite"></p><button id="breset">Restore defaults</button> <button class="close pri">Done</button></div></div></div></section>
+<script type="module">
+// small local servers drop files when asked for many at once, so try again before giving up
+for (let i = 0; ; i++) try { await import('./src/main.js'); break; } catch (e) { if (i > 5) { document.querySelector('#load').textContent = 'The city would not load. Please refresh the page.'; throw e; } await new Promise(r => setTimeout(r, 250 * (i + 1))); }
+</script>
+</body>
+</html>

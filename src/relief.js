@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import FNL, * as F from '../vendor/fastnoise/FastNoiseLite.js';
+/* Height maps for displaced surfaces, grown with FastNoiseLite: R road stones, G trowelled plaster, B cracks. All three tile. */
+function grow(N) {
+  const mk = (seed, f, type, set) => { const n = new FNL(seed); n.SetNoiseType(type); n.SetFrequency(f); set && set(n); return n; }, K = 512 / N;
+  const st = mk(3, .075 * K, F.NoiseType.Cellular, n => { n.SetCellularReturnType(F.CellularReturnType.Distance2Sub); n.SetCellularJitter(1); }), gr = mk(8, .05 * K, F.NoiseType.OpenSimplex2, n => { n.SetFractalType(F.FractalType.FBm); n.SetFractalOctaves(3); }), pl = mk(12, .012 * K, F.NoiseType.OpenSimplex2, n => { n.SetFractalType(F.FractalType.FBm); n.SetFractalOctaves(4); });
+  const ck = mk(21, .011 * K, F.NoiseType.Cellular, n => { n.SetCellularReturnType(F.CellularReturnType.Distance2Sub); n.SetCellularJitter(1); }), wp = mk(5, .03 * K, F.NoiseType.OpenSimplex2, n => { n.SetFractalType(F.FractalType.FBm); n.SetFractalOctaves(3); });
+  const at = (x, y) => { const w = wp.GetNoise(x, y) * 14 / K, v = wp.GetNoise(x + 77, y - 31) * 14 / K; return [Math.min(1, (st.GetNoise(x, y) + 1) * 1.7) * .75 + gr.GetNoise(x, y) * .2 + .1, pl.GetNoise(x, y) * .5 + .5, Math.min(1, (ck.GetNoise(x + w, y + v) + 1) * 9)]; };
+  const d = new Uint8Array(N * N * 4), B = N * .16 | 0; // the last strip cross-fades into the first, so the edges meet
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let q = at(x, y); const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), u = Math.max(0, (x - N + B) / B), v = Math.max(0, (y - N + B) / B); if (u) q = mix(q, at(x - N, y), u); if (v) { let p = at(x, y - N); if (u) p = mix(p, at(x - N, y - N), u); q = mix(q, p, v); } const i = (y * N + x) * 4; for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(1, q[k])) * 255; d[i + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
+export const RELIEF = { tH: { value: grow(512) }, pD: { value: 1 } };
+/** road surface: march the view ray into the stones and cracks */
+export const ROAD_H = `uniform sampler2D tH; uniform float pD; float rH(vec2 p,float l){ return textureLod(tH,p*1.05,l+.9).r*.55+.45*smoothstep(.0,.5,textureLod(tH,p*.075,max(l-2.8,0.)).b); }\n`;
+export const ROAD_P = `vec3 eV=cameraPosition-vWP; float dC=length(eV); eV/=dC; float kP=(1.-smoothstep(12.,34.,dC)), lo=log2(max(1.,dC*.55)); vec2 pw=vWP.xz; if(kP>.01&&pD>.5){ vec2 st=eV.xz/max(eV.y,.2)*.034*kP; for(int i=0;i<10;i++){ float z=float(i)*.1; pw=vWP.xz-st*z; if(1.-rH(pw,lo)<=z) break; } } float hR=rH(pw,lo), ckR=1.-smoothstep(.0,.4,textureLod(tH,pw*.075,max(lo-2.8,0.)).b);`;
+/** facades: windows and doors sit back inside the wall */
+export const WALL_P = `vec2 gX=dFdx(vMapUv),gY=dFdy(vMapUv),pUv=vMapUv; float rcs=0.; { vec3 wx=dFdx(vWP),wy=dFdy(vWP),N=normalize(cross(wx,wy)); vec3 e=cameraPosition-vWP; float dC=length(e); e/=dC; float ne=dot(e,N); if(pD>.5&&abs(N.y)<.4&&dC<110.&&ne>.04){ vec3 T=normalize(cross(vec3(0.,1.,0.),N)); float su=(abs(gX.x)+abs(gY.x))/max(abs(dot(wx,T))+abs(dot(wy,T)),1e-6), sv=(abs(gX.y)+abs(gY.y))/max(abs(wx.y)+abs(wy.y),1e-6); vec3 o=-(e-N*ne)/max(ne,.16)*.3*(1.-smoothstep(70.,110.,dC)); vec2 st=vec2(dot(o,T)*su,o.y*sv); for(int i=0;i<=12;i++){ float z=float(i)/12.; pUv=vMapUv+st*z; rcs=1.-smoothstep(pT.x,pT.y,dot(textureGrad(map,pUv,gX,gY).rgb,vec3(.3,.59,.11))); if(rcs<=z) break; } } }\n`;
